@@ -1,0 +1,72 @@
+╭─ Summary ───────────╮
+│ Total Time: 0.0115s │
+│ Data Read: 524.2 kB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0), #1,    │
+│ #2, #3                                   │
+│ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Order By ──────────┴────────────────────╮
+│ Order By: branch ASC                     │
+│ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_uhugeint(#0), │
+│ #1, #2, #3                               │
+│ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections: branch, rev_scd2, rev_scd1, │
+│              diff                        │
+│ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Hash Join ─────────┴────────────────────╮
+│ Join Type: FULL                          │
+│ Conditions: branch = branch              │
+│ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+                      ├────────────────────────────────────────────────────────────────────────────╮
+╭─ Projection ────────┴────────────────────╮                                 ╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │                                 │ Projections:                             │
+│ __internal_decompress_string(#0), #1     │                                 │ __internal_decompress_string(#0), #1     │
+│ 3 rows                               0µs │                                 │ 3 rows                               0µs │
+╰─────────────────────┬────────────────────╯                                 ╰─────────────────────┬────────────────────╯
+╭─ Hash Group By ─────┴────────────────────╮                                 ╭─ Hash Group By ─────┴────────────────────╮
+│ Groups: #0                               │                                 │ Groups: #0                               │
+│ Aggregates: sum(#1)                      │                                 │ Aggregates: sum(#1)                      │
+│ 3 rows                               0µs │                                 │ 3 rows                               0µs │
+╰─────────────────────┒┎───────────────────╯                                 ╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮                                 ╭─ Projection ────────┚┖───────────────────╮
+│ Projections: branch, revenue             │                                 │ Projections: branch, revenue             │
+│ 25,000 rows                          0µs │                                 │ 25,000 rows                          0µs │
+╰─────────────────────┒┎───────────────────╯                                 ╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮                                 ╭─ Projection ────────┚┖───────────────────╮
+│ Projections:                             │                                 │ Projections:                             │
+│ #0,                                      │                                 │ #0,                                      │
+│ __internal_compress_string_uhugeint(#1)  │                                 │ __internal_compress_string_uhugeint(#1)  │
+│ 25,000 rows                          0µs │                                 │ 25,000 rows                          0µs │
+╰─────────────────────┒┎───────────────────╯                                 ╰─────────────────────┒┎───────────────────╯
+╭─ Hash Join ─────────┚┖───────────────────╮                                 ╭─ Hash Join ─────────┚┖───────────────────╮
+│ Join Type: INNER                         │                                 │ Join Type: INNER                         │
+│ Conditions: person_key = person_key      │                                 │ Conditions: person_key = person_key      │
+│ 25,000 rows                          0µs │                                 │ 25,000 rows                          0µs │
+╰─────────────────────┰┰───────────────────╯                                 ╰─────────────────────┰┰───────────────────╯
+                      ┃┠────────────────────────────────────╮                                      ┃┠──────────────────────────────────────────╮
+╭─ Table Scan ────────┚┖───────────────────╮  ╭─ Table Scan ┴─────────────╮  ╭─ Table Scan ────────┚┖───────────────────╮  ╭─ Hash Join ───────┴───────────────────╮
+│ Table: w3.main.fact_event                │  │ Table: w3.main.dim_person │  │ Table: w3.main.fact_event                │  │ Join Type: INNER                      │
+│ Type: Sequential Scan                    │  │ Type: Sequential Scan     │  │ Type: Sequential Scan                    │  │ Conditions: person_id = person_id     │
+│ Projections: person_key, revenue         │  │ Projections: person_key,  │  │ Projections: person_key, revenue         │  │ 842 rows                          0µs │
+│ Dynamic Filters:                         │  │              branch       │  │ Dynamic Filters:                         │  ╰───────────────────┬───────────────────╯
+│ optional: person_key IN PRF(person_key)  │  │ Row Groups Scanned: 1 / 1 │  │ optional: person_key IN PRF(person_key)  │                      ├────────────────────────────────────╮
+│ Row Groups Scanned: 1 / 1                │  │ 842 rows              0µs │  │ Row Groups Scanned: 1 / 1                │  ╭─ Table Scan ──────┴───────────────────╮  ╭─ Table Scan ┴─────────────╮
+│ 25,000 rows                          0µs │  ╰───────────────────────────╯  │ 25,000 rows                          0µs │  │ Table: w3.main.dim_person             │  │ Table: w3.main.dim_person │
+╰──────────────────────────────────────────╯                                 ╰──────────────────────────────────────────╯  │ Type: Sequential Scan                 │  │ Type: Sequential Scan     │
+                                                                                                                           │ Projections: person_key, person_id    │  │ Projections: person_id,   │
+                                                                                                                           │ Dynamic Filters:                      │  │              branch       │
+                                                                                                                           │ optional: person_id IN PRF(person_id) │  │ Filters: is_current       │
+                                                                                                                           │ Row Groups Scanned: 1 / 1             │  │ Row Groups Scanned: 1 / 1 │
+                                                                                                                           │ 842 rows                          0µs │  │ 800 rows              0µs │
+                                                                                                                           ╰───────────────────────────────────────╯  ╰───────────────────────────╯
